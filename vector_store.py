@@ -6,6 +6,7 @@ class ChromaVectorStore:
     """
     Handles storage and retrieval of message chunk embeddings using ChromaDB.
     Uses PersistentClient for on-disk persistence (see ChromaDB docs).
+    Ensures 'start_date_ts' and 'end_date_ts' are present in metadata for date filtering.
     """
     def __init__(self, collection_name="imessage_chunks", persist_dir="imessage_insight/chromadb_data"):
         # Use PersistentClient for on-disk persistence
@@ -22,27 +23,24 @@ class ChromaVectorStore:
 
     def _ensure_start_date_ts(self, meta):
         """
-        Ensure 'start_date_ts' is present and correct in metadata.
-        If 'start_date' is present, compute its timestamp and add as 'start_date_ts'.
+        Ensure 'start_date_ts' and 'end_date_ts' are present and correct in metadata.
+        If 'start_date'/'end_date' are present, compute their timestamps and add as 'start_date_ts'/'end_date_ts'.
         """
+        meta = dict(meta)  # Always work on a copy
+        # Start date
         start_date = meta.get("start_date")
         if start_date:
             try:
                 ts = datetime.fromisoformat(start_date).timestamp()
-                old_ts = meta.get("start_date_ts")
-                # Fix type if string
-                if isinstance(old_ts, str):
-                    try:
-                        old_ts_float = float(old_ts)
-                        if old_ts_float == ts:
-                            meta = dict(meta)
-                            meta["start_date_ts"] = ts
-                            return meta
-                    except Exception:
-                        pass
-                if old_ts != ts:
-                    meta = dict(meta)
-                    meta["start_date_ts"] = ts
+                meta["start_date_ts"] = ts
+            except Exception:
+                pass
+        # End date
+        end_date = meta.get("end_date")
+        if end_date:
+            try:
+                ts = datetime.fromisoformat(end_date).timestamp()
+                meta["end_date_ts"] = ts
             except Exception:
                 pass
         return meta
@@ -52,13 +50,13 @@ class ChromaVectorStore:
         Add message chunks (with embeddings) to the collection.
         Each chunk must have a unique 'id', 'embedding', and 'metadata'.
         Ensures all embeddings are lists for ChromaDB compatibility.
-        Ensures 'start_date_ts' is present and correct in metadata.
+        Ensures 'start_date_ts' and 'end_date_ts' are present and correct in metadata.
         Automatically persists the client so data is written to disk.
         """
         ids = [str(chunk['id']) for chunk in chunks]
         # Ensure all embeddings are lists
         embeddings = [self._ensure_list(chunk['embedding']) for chunk in chunks]
-        # Ensure all metadatas have start_date_ts
+        # Ensure all metadatas have start_date_ts and end_date_ts
         metadatas = [self._ensure_start_date_ts(chunk['metadata']) for chunk in chunks]
         documents = [chunk['text'] for chunk in chunks]
         self.collection.add(

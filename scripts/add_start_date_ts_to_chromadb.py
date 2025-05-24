@@ -33,20 +33,28 @@ def main():
         for meta, doc_id in zip(metadatas, ids):
             print(f"\n[BEFORE] Document {doc_id} metadata: {meta}")
             meta = dict(meta)  # Work on a copy
+            # Start date
             start_date = meta.get("start_date")
+            if start_date:
+                ts = iso_to_timestamp(start_date)
+                if ts is not None:
+                    meta["start_date_ts"] = ts
+            # End date
+            end_date = meta.get("end_date")
+            if end_date:
+                ts = iso_to_timestamp(end_date)
+                if ts is not None:
+                    meta["end_date_ts"] = ts
             if not start_date:
                 print(f"[WARN] Document {doc_id} missing 'start_date'. Skipping.")
                 missing += 1
                 new_metadatas.append(meta)
                 continue
-            ts = iso_to_timestamp(start_date)
-            if ts is None:
+            if meta.get("start_date_ts") is None:
                 print(f"[WARN] Document {doc_id} has invalid 'start_date': {start_date}. Skipping.")
                 missing += 1
                 new_metadatas.append(meta)
                 continue
-            # Always set start_date_ts as a float inside the metadata dict
-            meta["start_date_ts"] = ts
             updated += 1
             print(f"[AFTER]  Document {doc_id} metadata: {meta}")
             new_metadatas.append(meta)
