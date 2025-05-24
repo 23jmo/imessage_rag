@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from imessage_insight.utils import get_processed_messages_for_contact
 from imessage_insight.chunking import chunk_messages
@@ -123,4 +124,8 @@ def main():
             print(f"Error during RAG Q&A: {e}")
 
 if __name__ == "__main__":
+    if "--web" in sys.argv:
+        print("Launching Streamlit web interface...")
+        os.system("streamlit run streamlit_app.py")
+        sys.exit(0)
     main()

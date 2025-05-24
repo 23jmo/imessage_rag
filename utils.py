@@ -43,4 +43,28 @@ def get_processed_messages_for_contact(contact):
     processed.sort(key=lambda m: m['timestamp'])
 
     print(f"Total processed messages: {len(processed)}")
-    return processed 
+    return processed
+
+# --- New: Get all unique recipients for UI selection ---
+def get_all_contacts(search=None):
+    """
+    Return a list of unique recipients (not your own handle) from chat.db.
+    Each contact is a dict: { 'display_name': ..., 'identifier': ... }
+    If search is provided, only include contacts whose identifier contains the exact search string (case-insensitive).
+    """
+    DB_PATH = os.path.expanduser('~/Library/Messages/chat.db')
+    fd = fetch_data.FetchData(DB_PATH)
+    all_messages = fd.get_messages()
+    # Find your own handle(s) by looking for is_from_me=1
+    my_handles = set(msg[0] for msg in all_messages if len(msg) > 5 and msg[5])
+    # Only include recipients (not your own handle)
+    unique_ids = set(msg[0] for msg in all_messages if msg[0] and msg[0] not in my_handles)
+    contacts = []
+    for ident in sorted(unique_ids):
+        if search and search.lower() not in ident.lower():
+            continue
+        contacts.append({
+            'display_name': ident,  # TODO: Optionally resolve to real name
+            'identifier': ident
+        })
+    return contacts 
