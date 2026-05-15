@@ -87,22 +87,20 @@ def main():
         embedder = MessageEmbedder(backend='sentence_transformers')
         collection_name = "imessage_chunks"
 
-    # --- Check if ChromaDB already has data for this collection ---
+    # --- Always rebuild ChromaDB to ensure new metadata is present ---
     store = ChromaVectorStore(collection_name=collection_name, persist_dir="imessage_insight/chromadb_data")
-    existing = store.collection.count()
-    if existing > 0:
-        print(f"ChromaDB already contains {existing} chunks in collection '{collection_name}'. Skipping embedding and using existing data.")
-        skip_embedding = True
-    else:
-        skip_embedding = False
+    # Remove existing collection if it exists (for a true rebuild)
+    try:
+        store.client.delete_collection(collection_name)
+        print(f"Deleted existing collection '{collection_name}' for a full rebuild.")
+        store = ChromaVectorStore(collection_name=collection_name, persist_dir="imessage_insight/chromadb_data")
+    except Exception as e:
+        print(f"Warning: Could not delete collection (may not exist yet): {e}")
 
-    if not skip_embedding:
-        print(f"Created {len(chunks)} chunks. Generating embeddings...\n")
-        chunks_with_embeddings = embedder.generate_embeddings(chunks)
-        store.add_chunks(chunks_with_embeddings)
-        print(f"Stored {len(chunks_with_embeddings)} chunks in ChromaDB.\n")
-    else:
-        print("Using existing ChromaDB data for Q&A.\n")
+    print(f"Created {len(chunks)} chunks. Generating embeddings...\n")
+    chunks_with_embeddings = embedder.generate_embeddings(chunks)
+    store.add_chunks(chunks_with_embeddings)
+    print(f"Stored {len(chunks_with_embeddings)} chunks in ChromaDB.\n")
 
     # --- Use unified RAGPipeline for both backends ---
     llm_model = 'gpt-4o' if emb_choice == "2" else 'gpt-3.5-turbo'

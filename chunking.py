@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import json
 
 # --- Message Chunking Strategies ---
 
@@ -22,7 +23,8 @@ def chunk_by_fixed_size(messages, chunk_size=10):
             'metadata': {
                 'start_date': chunk[0]['timestamp'],
                 'end_date': chunk[-1]['timestamp'],
-                'message_count': len(chunk)
+                'message_count': len(chunk),
+                'messages': json.dumps(chunk)
             }
         })
     return chunks
@@ -59,7 +61,8 @@ def chunk_by_time(messages, hours_gap=1):
                 'metadata': {
                     'start_date': current_chunk[0]['timestamp'],
                     'end_date': current_chunk[-1]['timestamp'],
-                    'message_count': len(current_chunk)
+                    'message_count': len(current_chunk),
+                    'messages': json.dumps(current_chunk)
                 }
             })
             current_chunk = [curr]
@@ -76,7 +79,8 @@ def chunk_by_time(messages, hours_gap=1):
             'metadata': {
                 'start_date': current_chunk[0]['timestamp'],
                 'end_date': current_chunk[-1]['timestamp'],
-                'message_count': len(current_chunk)
+                'message_count': len(current_chunk),
+                'messages': json.dumps(current_chunk)
             }
         })
     return chunks
@@ -114,7 +118,8 @@ def chunk_by_time_and_fixed(messages, hours_gap=1, max_chunk_size=20):
                 'metadata': {
                     'start_date': current_chunk[0]['timestamp'],
                     'end_date': current_chunk[-1]['timestamp'],
-                    'message_count': len(current_chunk)
+                    'message_count': len(current_chunk),
+                    'messages': json.dumps(current_chunk)
                 }
             })
             current_chunk = [curr]
@@ -131,7 +136,8 @@ def chunk_by_time_and_fixed(messages, hours_gap=1, max_chunk_size=20):
             'metadata': {
                 'start_date': current_chunk[0]['timestamp'],
                 'end_date': current_chunk[-1]['timestamp'],
-                'message_count': len(current_chunk)
+                'message_count': len(current_chunk),
+                'messages': json.dumps(current_chunk)
             }
         })
     return chunks
